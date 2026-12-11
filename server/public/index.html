@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>C4 Remote</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="logo"><div class="mark">C4</div> C4 Remote</div>
+    <div class="sp"></div>
+    <span id="whoami" class="muted"></span>
+    <button id="btnUsers" class="ghost hidden">Người dùng</button>
+    <button id="btnChangePw" class="ghost hidden">Đổi mật khẩu</button>
+    <button id="btnLogout" class="hidden">Đăng xuất</button>
+    <button id="btnShowLogin" class="hidden">Đăng nhập</button>
+  </header>
+
+  <!-- Thiết lập lần đầu -->
+  <section id="viewSetup" class="hidden">
+    <div class="card center-card">
+      <h1>Thiết lập lần đầu</h1>
+      <p class="muted">Tạo tài khoản admin. Chỉ làm được từ chính server (localhost) hoặc khi có SETUP_TOKEN.</p>
+      <form id="formSetup">
+        <div class="form-row"><label>Tên đăng nhập</label><input name="username" autocomplete="username" required></div>
+        <div class="form-row"><label>Mật khẩu (≥ 8 ký tự)</label><input name="password" type="password" autocomplete="new-password" required minlength="8"></div>
+        <div class="form-row"><label>SETUP_TOKEN (nếu truy cập từ xa)</label><input name="setupToken"></div>
+        <p class="err" id="setupErr"></p>
+        <button class="primary" style="width:100%">Tạo admin</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Đăng nhập -->
+  <section id="viewLogin" class="hidden">
+    <div class="card center-card">
+      <h1>Đăng nhập</h1>
+      <p class="muted">Đăng nhập để xem danh sách máy của team.</p>
+      <form id="formLogin">
+        <div class="form-row"><label>Tên đăng nhập</label><input name="username" autocomplete="username" required></div>
+        <div class="form-row"><label>Mật khẩu</label><input name="password" type="password" autocomplete="current-password" required></div>
+        <p class="err" id="loginErr"></p>
+        <button class="primary" style="width:100%">Đăng nhập</button>
+      </form>
+      <div id="guestHint" class="hidden" style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px">
+        <p class="muted" style="margin:0 0 8px">Hoặc kết nối nhanh bằng ID + mật khẩu máy:</p>
+        <form id="formGuest" class="quick" style="grid-template-columns:1fr 1fr auto">
+          <input name="id" placeholder="ID máy" inputmode="numeric" required>
+          <input name="password" type="password" placeholder="Mật khẩu" required>
+          <button class="primary">Kết nối</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- Dashboard -->
+  <main id="viewMain" class="wrap hidden">
+    <div class="card">
+      <h2 class="section-title">Kết nối nhanh</h2>
+      <form id="formQuick" class="quick">
+        <div><label class="muted" style="font-size:12px">ID máy</label><input name="id" placeholder="123 456 789" inputmode="numeric" required></div>
+        <div><label class="muted" style="font-size:12px">Mật khẩu (bỏ trống nếu máy đã có trong danh sách)</label><input name="password" type="password" autocomplete="off"></div>
+        <button class="primary">Kết nối</button>
+      </form>
+    </div>
+
+    <div class="section-head">
+      <h2>Máy của team <span id="devCount" class="muted"></span></h2>
+      <input id="search" placeholder="Tìm tên / ID…">
+      <button id="btnAdd" class="primary">+ Thêm máy</button>
+    </div>
+    <div id="devGrid" class="grid"></div>
+
+    <section id="usersPanel" class="hidden">
+      <div class="section-head"><h2>Người dùng</h2><button id="btnAddUser">+ Thêm người dùng</button></div>
+      <div class="card"><table class="tbl" id="usersTbl"></table></div>
+    </section>
+  </main>
+
+  <dialog id="dlgAdd">
+    <form id="formAdd" method="dialog">
+      <h3>Thêm máy vào danh sách</h3>
+      <p class="muted">Mở app C4 Remote trên máy đó để xem ID và mật khẩu.</p>
+      <div class="form-row"><label>ID máy</label><input name="id" inputmode="numeric" required></div>
+      <div class="form-row"><label>Mật khẩu máy</label><input name="password" type="password" required></div>
+      <div class="form-row"><label>Tên gợi nhớ (tuỳ chọn)</label><input name="name" placeholder="VD: PC vMix 1"></div>
+      <p class="err" id="addErr"></p>
+      <div class="dlg-actions"><button value="cancel" formnovalidate>Huỷ</button><button class="primary" value="ok">Thêm</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="dlgEdit">
+    <form id="formEdit" method="dialog">
+      <h3>Sửa máy</h3>
+      <div class="form-row"><label>Tên gợi nhớ</label><input name="name"></div>
+      <div class="form-row"><label>Ghi chú</label><input name="note"></div>
+      <p class="err" id="editErr"></p>
+      <div class="dlg-actions">
+        <button value="remove" class="danger" formnovalidate style="margin-right:auto">Xoá khỏi danh sách</button>
+        <button value="cancel" formnovalidate>Huỷ</button><button class="primary" value="ok">Lưu</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlgUser">
+    <form id="formUser" method="dialog">
+      <h3>Thêm / đặt lại người dùng</h3>
+      <div class="form-row"><label>Tên đăng nhập</label><input name="username" required></div>
+      <div class="form-row"><label>Tên hiển thị</label><input name="displayName"></div>
+      <div class="form-row"><label>Mật khẩu (≥ 8 ký tự)</label><input name="password" type="password" required minlength="8"></div>
+      <div class="form-row"><label>Quyền</label><select name="role"><option value="user">Thành viên</option><option value="admin">Admin</option></select></div>
+      <p class="err" id="userErr"></p>
+      <div class="dlg-actions"><button value="cancel" formnovalidate>Huỷ</button><button class="primary" value="ok">Lưu</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="dlgPw">
+    <form id="formPw" method="dialog">
+      <h3>Đổi mật khẩu</h3>
+      <div class="form-row"><label>Mật khẩu hiện tại</label><input name="oldPassword" type="password" required></div>
+      <div class="form-row"><label>Mật khẩu mới</label><input name="newPassword" type="password" required minlength="8"></div>
+      <p class="err" id="pwErr"></p>
+      <div class="dlg-actions"><button value="cancel" formnovalidate>Huỷ</button><button class="primary" value="ok">Đổi</button></div>
+    </form>
+  </dialog>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+[Unit]
+Description=C4 Remote signaling server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=c4remote
+WorkingDirectory=/opt/c4remote/server
+ExecStart=/usr/bin/env node src/index.js
+Restart=always
+RestartSec=3
+Environment=NODE_ENV=production
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/c4remote/server/data
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

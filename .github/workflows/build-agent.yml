@@ -1,0 +1,68 @@
+name: Build C4 Remote Agent
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "agent/**"
+      - ".github/workflows/build-agent.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: --win nsis
+          - os: macos-latest
+            target: --mac dmg
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: agent
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Ghi đè agent key nếu có secret C4R_AGENT_KEY
+        shell: bash
+        env:
+          KEY: ${{ secrets.C4R_AGENT_KEY }}
+        run: |
+          [ -z "$KEY" ] && { echo "Không có secret, dùng key trong defaults.json"; exit 0; }
+          node -e "const f='defaults.json';const d=require('./'+f);d.agentKey=process.env.KEY;require('fs').writeFileSync(f,JSON.stringify(d,null,2))"
+      - run: npm install --no-audit --no-fund
+      - run: npx electron-builder ${{ matrix.target }} --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: c4remote-${{ matrix.os }}
+          path: |
+            agent/dist/*.exe
+            agent/dist/*.dmg
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Tạo bản phát hành để tải bộ cài
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: agent-build-${{ github.run_number }}
+          name: C4 Remote Agent (build ${{ github.run_number }})
+          body: |
+            - Windows: C4Remote-Setup-*.exe
+            - macOS Apple Silicon: *-arm64-mac.dmg · Intel: *-x64-mac.dmg (chuột phải → Open lần đầu)
+          files: out/*

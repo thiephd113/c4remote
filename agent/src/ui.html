@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <title>C4 Remote</title>
+  <style>
+    :root { --bg:#0e1013; --panel:#171a1f; --panel2:#1f232a; --line:#2a2f38; --text:#e8eaed; --muted:#8b929c; --accent:#ff6a2b; --ok:#2ecc71; --bad:#ff5c5c; color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; user-select:none; }
+    .wrap { padding:18px; display:grid; gap:12px; }
+    .head { display:flex; align-items:center; gap:10px; }
+    .mark { width:30px; height:30px; border-radius:8px; background:var(--accent); display:grid; place-items:center; font-weight:800; font-size:13px; color:#fff; }
+    .head b { font-size:16px; flex:1; }
+    .status { font-size:12px; display:flex; align-items:center; gap:6px; color:var(--muted); }
+    .dot { width:8px; height:8px; border-radius:50%; background:#666; }
+    .dot.online { background:var(--ok); } .dot.connecting { background:#f1c40f; } .dot.error { background:var(--bad); }
+    .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; }
+    .label { color:var(--muted); font-size:12px; margin-bottom:4px; }
+    .big { font: 600 28px/1.2 ui-monospace,"SF Mono",Consolas,monospace; letter-spacing:1px; user-select:text; }
+    .row { display:flex; align-items:center; gap:8px; }
+    .row .big { flex:1; }
+    button { font:inherit; color:inherit; background:var(--panel2); border:1px solid var(--line); border-radius:7px; padding:6px 11px; cursor:pointer; }
+    button:hover { background:#262b33; }
+    button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+    button.danger { color:var(--bad); }
+    input[type=text], input[type=password] { width:100%; font:inherit; color:inherit; background:var(--panel2); border:1px solid var(--line); border-radius:7px; padding:8px 10px; outline:none; }
+    input:focus { border-color:var(--accent); }
+    label.chk { display:flex; gap:8px; align-items:center; margin-top:6px; cursor:pointer; }
+    .muted { color:var(--muted); font-size:12px; }
+    .sess { display:flex; align-items:center; gap:8px; padding:6px 0; border-top:1px solid var(--line); }
+    .sess:first-child { border-top:0; }
+    .sess span { flex:1; }
+    .warn { border-color:#5a3a1a; background:#22190f; }
+    details summary { cursor:pointer; color:var(--muted); }
+    .err { color:var(--bad); font-size:12px; min-height:1em; }
+    .hidden { display:none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="head">
+      <div class="mark">C4</div><b>C4 Remote</b>
+      <div class="status"><span class="dot" id="dot"></span><span id="statusText">…</span></div>
+    </div>
+
+    <div class="card">
+      <div class="label">ID máy này</div>
+      <div class="row"><div class="big" id="devId">— — —</div><button id="copyId">Copy</button></div>
+      <div class="label" style="margin-top:12px">Mật khẩu</div>
+      <div class="row"><div class="big" id="pw">••••••••</div><button id="togglePw">Hiện</button><button id="copyPw">Copy</button></div>
+      <div class="row" style="margin-top:8px;gap:6px">
+        <button id="regenPw">Tạo mật khẩu mới</button>
+        <button id="editPw">Đặt mật khẩu cố định</button>
+      </div>
+      <div id="pwForm" class="hidden" style="margin-top:8px">
+        <div class="row"><input type="password" id="pwInput" placeholder="Mật khẩu mới (≥ 6 ký tự)"><button class="primary" id="pwSave">Lưu</button></div>
+        <div class="err" id="pwErr"></div>
+      </div>
+    </div>
+
+    <div class="card hidden warn" id="permCard">
+      <b>macOS cần cấp quyền</b>
+      <div class="muted" style="margin:4px 0 8px">Cấp xong có thể phải thoát và mở lại C4 Remote.</div>
+      <div class="sess"><span>Ghi màn hình (Screen Recording)</span><b id="permScreen"></b><button data-perm="screen">Mở cài đặt</button></div>
+      <div class="sess"><span>Trợ năng (Accessibility) – chuột/phím</span><b id="permAcc"></b><button data-perm="accessibility">Mở cài đặt</button></div>
+    </div>
+
+    <div class="card" id="sessCard">
+      <div class="label">Đang điều khiển máy này</div>
+      <div id="sessList" class="muted">Không có ai</div>
+    </div>
+
+    <div class="card">
+      <label class="chk"><input type="checkbox" id="autostart"> Tự chạy khi khởi động máy (điều khiển không cần người ngồi máy)</label>
+      <label class="chk"><input type="checkbox" id="allowGuest"> Cho phép kết nối bằng ID + mật khẩu (ngoài team)</label>
+      <details style="margin-top:10px">
+        <summary>Server</summary>
+        <div style="display:grid;gap:8px;margin-top:8px">
+          <input type="text" id="server" placeholder="wss://remote.c4studio.vn">
+          <input type="password" id="agentKey" placeholder="Agent key (nếu server yêu cầu)">
+          <div class="row"><span class="err" id="srvErr" style="flex:1"></span><button id="srvSave">Lưu & kết nối lại</button></div>
+        </div>
+      </details>
+    </div>
+    <div class="muted" id="foot"></div>
+  </div>
+  <script src="ui.js"></script>
+</body>
+</html>

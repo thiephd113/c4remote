@@ -1,0 +1,5 @@
+# Caddy tự lấy chứng chỉ HTTPS. Thêm khối này vào /etc/caddy/Caddyfile
+remote.c4studio.vn {
+	encode gzip
+	reverse_proxy 127.0.0.1:8095
+}
