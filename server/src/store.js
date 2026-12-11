@@ -18,11 +18,15 @@ class JsonFile {
     this._timer = null;
   }
   save() {
+    this._dirty = true;
     clearTimeout(this._timer);
     this._timer = setTimeout(() => this.flush(), 200);
   }
-  flush() {
+  // Chỉ ghi khi có thay đổi: tránh đè dữ liệu mà cli.js vừa ghi lúc server đang tắt/restart
+  flush(force = false) {
     clearTimeout(this._timer);
+    if (!this._dirty && !force) return;
+    this._dirty = false;
     const tmp = this.file + '.tmp';
     fs.writeFileSync(tmp, JSON.stringify(this.data, null, 2), { mode: 0o600 });
     fs.renameSync(tmp, this.file);

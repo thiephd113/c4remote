@@ -49,7 +49,7 @@ async function readPassword() {
         displayName: (ex && ex.displayName) || u,
         tokenVersion: ex ? (ex.tokenVersion || 0) + 1 : 0,
       };
-      users.flush();
+      users.flush(true);
       console.log(`Đã ${ex ? 'cập nhật' : 'tạo'} tài khoản ${u} (${users.data.users[u].role})`);
       break;
     }
@@ -58,13 +58,13 @@ async function readPassword() {
       if (!ex) throw new Error('Không có tài khoản này');
       ex.password = hashPassword(await readPassword());
       ex.tokenVersion = (ex.tokenVersion || 0) + 1;
-      users.flush();
+      users.flush(true);
       console.log('Đã đổi mật khẩu, các phiên đăng nhập cũ bị đăng xuất.');
       break;
     }
     case 'deluser':
       delete users.data.users[u];
-      users.flush();
+      users.flush(true);
       console.log('Đã xóa', u);
       break;
     case 'users':

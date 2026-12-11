@@ -183,14 +183,25 @@ function fakeAgent(ident = {}) {
     assert.strictEqual((await agent.next('session-end')).sid, sid);
   });
 
+  await step('máy có AGENT_KEY tự vào danh sách team; xoá thì không tự thêm lại', async () => {
+    let list = (await http('GET', '/api/devices', null, cookie)).data.devices;
+    assert.ok(list.some((d) => d.id === deviceId && d.claimedBy === 'tự động'));
+    await http('DELETE', `/api/devices/${deviceId}`, null, cookie);
+    agent.close(); await sleep(150);
+    agent = fakeAgent({ deviceId, secret }); await agent.next('welcome');
+    list = (await http('GET', '/api/devices', null, cookie)).data.devices;
+    assert.ok(!list.some((d) => d.id === deviceId));
+  });
+
   await step('thêm máy vào danh sách team (claim) + danh sách online', async () => {
     assert.strictEqual((await http('POST', '/api/devices/claim', { id: deviceId, password: 'sai' }, cookie)).status, 400);
     const r = await http('POST', '/api/devices/claim', { id: deviceId, password: AGENT_PW, name: 'PC vMix 1' }, cookie);
     assert.strictEqual(r.status, 200, JSON.stringify(r.data));
     const list = (await http('GET', '/api/devices', null, cookie)).data.devices;
-    assert.strictEqual(list.length, 1);
-    assert.strictEqual(list[0].name, 'PC vMix 1');
-    assert.strictEqual(list[0].online, true);
+    assert.strictEqual(list.filter((d) => d.id === deviceId).length, 1);
+    const me1 = list.find((d) => d.id === deviceId);
+    assert.strictEqual(me1.name, 'PC vMix 1');
+    assert.strictEqual(me1.online, true);
     const p = await http('PATCH', `/api/devices/${deviceId}`, { note: 'phòng live 2' }, cookie);
     assert.strictEqual(p.data.device.note, 'phòng live 2');
   });
@@ -218,7 +229,7 @@ function fakeAgent(ident = {}) {
     v.close();
     await sleep(100);
     const list = (await http('GET', '/api/devices', null, cookie)).data.devices;
-    assert.strictEqual(list[0].online, false);
+    assert.strictEqual(list.find((d) => d.id === deviceId).online, false);
   });
 
   await step('chống dò mật khẩu: sai 3 lần -> khoá', async () => {
@@ -248,7 +259,7 @@ function fakeAgent(ident = {}) {
     const r = await http('POST', '/api/login', { username: 'thiep', password: 'thiep12345' });
     const c2 = r.setCookie.split(';')[0];
     assert.strictEqual((await http('GET', '/api/users', null, c2)).status, 403);
-    assert.strictEqual((await http('GET', '/api/devices', null, c2)).data.devices.length, 1);
+    assert.ok((await http('GET', '/api/devices', null, c2)).data.devices.length >= 1);
     await http('POST', '/api/me/password', { oldPassword: 'thiep12345', newPassword: 'moi1234567' }, c2);
     assert.strictEqual((await http('GET', '/api/devices', null, c2)).status, 401);
   });
@@ -256,7 +267,8 @@ function fakeAgent(ident = {}) {
   agent.close();
   console.log(`\n${passed} bước đều đạt.`);
   srv.kill();
-  fs.rmSync(DATA, { recursive: true, force: true });
+  await sleep(300);
+  try { fs.rmSync(DATA, { recursive: true, force: true }); } catch { /* ignore */ }
   process.exit(0);
 })().catch((e) => {
   console.error('\n✗ FAIL:', e.stack || e);

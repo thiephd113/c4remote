@@ -279,6 +279,7 @@ async function handleApi(req, res, url) {
     }
     clearFail(key);
     d.claimed = true;
+    d.removedByUser = false;
     d.claimedBy = me.username;
     d.claimedAt = now();
     if (b.name) d.alias = String(b.name).slice(0, 60);
@@ -302,6 +303,7 @@ async function handleApi(req, res, url) {
       d.claimed = false;
       d.claimedBy = '';
       d.alias = '';
+      d.removedByUser = true; // không tự thêm lại; muốn thêm lại dùng "+ Thêm máy"
       devices.save();
       return json(res, 200, { ok: true });
     }
@@ -363,7 +365,7 @@ async function handleSetup(req, res) {
     return json(res, 400, { error: 'Tên 3–32 ký tự, mật khẩu ≥ 8 ký tự' });
   }
   users.data.users[username] = { password: auth.hashPassword(b.password), role: 'admin', displayName: username, createdAt: now(), tokenVersion: 0 };
-  users.flush();
+  users.flush(true);
   return json(res, 200, { ok: true });
 }
 
@@ -444,6 +446,12 @@ wssAgent.on('connection', (ws, req) => {
         lastSeen: now(),
         lastIp: ip,
       });
+      if (cfg.AUTO_CLAIM && cfg.AGENT_KEY && !d.claimed && !d.removedByUser) {
+        d.claimed = true;
+        d.claimedBy = 'tự động';
+        d.claimedAt = now();
+        log(`[device] ${d.id} ${d.hostname} tự vào danh sách team (AGENT_KEY hợp lệ)`);
+      }
       devices.save();
       const old = agents.get(deviceId);
       if (old && old.ws !== ws) {

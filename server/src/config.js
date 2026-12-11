@@ -46,6 +46,9 @@ module.exports = {
   SESSION_SECRET: env.SESSION_SECRET || persistentSecret('session_secret'),
   // Khóa để agent được phép đăng ký vào server (để trống = ai cũng đăng ký được)
   AGENT_KEY: env.AGENT_KEY || '',
+  // Máy cài agent có đúng AGENT_KEY tự vào danh sách team (không cần "+ Thêm máy").
+  // Chỉ có tác dụng khi AGENT_KEY được đặt.
+  AUTO_CLAIM: bool(env.AUTO_CLAIM, true),
   // Cho phép người không đăng nhập kết nối bằng ID + mật khẩu (giống RustDesk)
   ALLOW_GUEST: bool(env.ALLOW_GUEST, true),
   // TURN (coturn, use-auth-secret)
