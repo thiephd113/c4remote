@@ -19,7 +19,7 @@ jobs:
         include:
           - os: windows-latest
             target: --win nsis
-          - os: macos-latest
+          - os: macos-15
             target: --mac dmg
     runs-on: ${{ matrix.os }}
     defaults:
